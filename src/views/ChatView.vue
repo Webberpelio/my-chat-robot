@@ -17,6 +17,23 @@
 
     <!-- 右侧对话区域 -->
     <div class="chat-main">
+      <div class="chat-header">
+        <div class="header-left">
+          <span v-if="chatStore.currentConversation" class="current-title">
+            {{ chatStore.currentConversation.title }}
+          </span>
+        </div>
+        <div class="header-right">
+          <button
+            class="theme-toggle-btn"
+            @click="chatStore.toggleDarkMode"
+            :title="chatStore.darkMode ? '切换到浅色模式' : '切换到深色模式'"
+          >
+            {{ chatStore.darkMode ? '☀️' : '🌙' }}
+          </button>
+        </div>
+      </div>
+
       <div v-if="!chatStore.currentConversation" class="empty-state">
         <div class="empty-content">
           <h2>欢迎使用 AI 对话助手</h2>
@@ -109,29 +126,32 @@ function handleStopGenerating() {
   display: flex;
   height: 100vh;
   width: 100%;
-  background: #f5f5f5;
+  background: var(--bg-primary);
   overflow: hidden;
+  transition: background-color 0.3s ease;
 }
 
 .sidebar {
   width: 260px;
-  background: #fff;
-  border-right: 1px solid #e5e5e5;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .sidebar-header {
   padding: 16px;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--border-color);
+  transition: border-color 0.3s ease;
 }
 
 .new-chat-btn {
   width: 100%;
   padding: 12px;
-  background: #4a90e2;
-  color: white;
+  background: var(--accent-primary);
+  color: var(--text-inverse);
   border: none;
   border-radius: 8px;
   font-size: 14px;
@@ -140,15 +160,64 @@ function handleStopGenerating() {
 }
 
 .new-chat-btn:hover {
-  background: #357abd;
+  background: var(--accent-hover);
 }
 
 .chat-main {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--bg-secondary);
   min-width: 0;
+  transition: background-color 0.3s ease;
+}
+
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  transition: border-color 0.3s ease;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.current-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-primary);
+  transition: color 0.3s ease;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-toggle-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--bg-hover);
+  transform: rotate(15deg);
 }
 
 .empty-state {
@@ -160,13 +229,14 @@ function handleStopGenerating() {
 
 .empty-content {
   text-align: center;
-  color: #999;
+  color: var(--text-muted);
+  transition: color 0.3s ease;
 }
 
 .empty-content h2 {
   font-size: 24px;
   margin-bottom: 12px;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .empty-content p {
@@ -178,8 +248,9 @@ function handleStopGenerating() {
   align-items: center;
   gap: 8px;
   padding: 8px 20px;
-  background: #f8fafc;
-  border-top: 1px solid #e5e5e5;
+  background: var(--bg-tertiary);
+  border-top: 1px solid var(--border-color);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .toggle-switch {
@@ -203,7 +274,7 @@ function handleStopGenerating() {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #ccc;
+  background-color: var(--toggle-bg);
   transition: 0.3s;
   border-radius: 24px;
 }
@@ -215,13 +286,13 @@ function handleStopGenerating() {
   width: 18px;
   left: 3px;
   bottom: 3px;
-  background-color: white;
+  background-color: var(--text-inverse);
   transition: 0.3s;
   border-radius: 50%;
 }
 
 .toggle-switch input:checked + .toggle-slider {
-  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+  background: var(--accent-gradient);
 }
 
 .toggle-switch input:checked + .toggle-slider:before {
@@ -235,7 +306,7 @@ function handleStopGenerating() {
 
 .toggle-label {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-secondary);
   user-select: none;
 }
 </style>

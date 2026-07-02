@@ -127,8 +127,8 @@ function formatTime(timestamp: number): string {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #4a90e2;
-  color: white;
+  background: var(--accent-primary);
+  color: var(--text-inverse);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -138,7 +138,7 @@ function formatTime(timestamp: number): string {
 }
 
 .message-item.assistant .message-avatar {
-  background: #10a37f;
+  background: var(--ai-accent);
 }
 
 .message-content {
@@ -149,22 +149,25 @@ function formatTime(timestamp: number): string {
 .message-text {
   padding: 12px 16px;
   border-radius: 12px;
-  background: #f0f0f0;
+  background: var(--message-bg-ai);
+  color: var(--message-text-ai);
   line-height: 1.6;
   word-wrap: break-word;
   white-space: pre-wrap;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .message-item.user .message-text {
-  background: #4a90e2;
-  color: white;
+  background: var(--message-bg-user);
+  color: var(--message-text-user);
 }
 
 .message-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-muted);
   margin-top: 4px;
   text-align: right;
+  transition: color 0.3s ease;
 }
 
 .message-item.user .message-time {
@@ -175,15 +178,16 @@ function formatTime(timestamp: number): string {
   display: flex;
   gap: 4px;
   padding: 12px 16px;
-  background: #f0f0f0;
+  background: var(--message-bg-ai);
   border-radius: 12px;
+  transition: background-color 0.3s ease;
 }
 
 .typing-indicator span {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #999;
+  background: var(--text-muted);
   animation: bounce 1.4s infinite ease-in-out;
 }
 
@@ -206,11 +210,12 @@ function formatTime(timestamp: number): string {
 
 .thinking-container {
   padding: 12px 16px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #fef3c7 100%);
+  background: var(--thinking-bg);
   border-radius: 12px;
-  border: 1px solid #e0e7ff;
+  border: 1px solid var(--thinking-border);
   min-width: 280px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .thinking-header {
@@ -219,7 +224,7 @@ function formatTime(timestamp: number): string {
   gap: 8px;
   margin-bottom: 12px;
   padding-bottom: 8px;
-  border-bottom: 1px dashed #cbd5e1;
+  border-bottom: 1px dashed var(--thinking-border);
 }
 
 .thinking-brain {
@@ -239,8 +244,9 @@ function formatTime(timestamp: number): string {
 .thinking-title {
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: var(--thinking-title);
   letter-spacing: 0.5px;
+  transition: color 0.3s ease;
 }
 
 .thinking-steps {
@@ -272,7 +278,7 @@ function formatTime(timestamp: number): string {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+  background: var(--accent-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -282,14 +288,15 @@ function formatTime(timestamp: number): string {
 .step-number {
   font-size: 11px;
   font-weight: 600;
-  color: white;
+  color: var(--text-inverse);
 }
 
 .step-text {
   font-size: 13px;
-  color: #475569;
+  color: var(--thinking-text);
   line-height: 1.5;
   flex: 1;
+  transition: color 0.3s ease;
 }
 
 .waiting-indicator {
@@ -298,12 +305,13 @@ function formatTime(timestamp: number): string {
   gap: 6px;
   margin-top: 12px;
   padding-top: 8px;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px dashed var(--thinking-border);
 }
 
 .waiting-text {
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-secondary);
+  transition: color 0.3s ease;
 }
 
 .waiting-dots {
@@ -314,7 +322,7 @@ function formatTime(timestamp: number): string {
 .waiting-dots span {
   font-size: 18px;
   font-weight: bold;
-  color: #3b82f6;
+  color: var(--accent-primary);
   animation: dotBounce 1.4s infinite ease-in-out both;
 }
 
@@ -343,7 +351,7 @@ function formatTime(timestamp: number): string {
 
 .step-cursor {
   font-size: 16px;
-  color: #94a3b8;
+  color: var(--text-muted);
   animation: cursorBlink 1s infinite;
 }
 

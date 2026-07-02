@@ -66,11 +66,11 @@ function formatTime(timestamp: number): string {
 }
 
 .conversation-item:hover {
-  background: #f0f0f0;
+  background: var(--bg-hover);
 }
 
 .conversation-item.active {
-  background: #e3f2fd;
+  background: var(--bg-active);
 }
 
 .conversation-info {
@@ -80,16 +80,18 @@ function formatTime(timestamp: number): string {
 
 .conversation-title {
   font-size: 14px;
-  color: #333;
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 0.3s ease;
 }
 
 .conversation-time {
   font-size: 12px;
-  color: #999;
+  color: var(--text-muted);
   margin-top: 4px;
+  transition: color 0.3s ease;
 }
 
 .delete-btn {
@@ -97,7 +99,7 @@ function formatTime(timestamp: number): string {
   height: 24px;
   border: none;
   background: transparent;
-  color: #999;
+  color: var(--text-muted);
   font-size: 20px;
   cursor: pointer;
   opacity: 0;
@@ -110,7 +112,7 @@ function formatTime(timestamp: number): string {
 }
 
 .delete-btn:hover {
-  background: #fee;
-  color: #f44;
+  background: var(--delete-hover-bg);
+  color: var(--delete-hover-color);
 }
 </style>

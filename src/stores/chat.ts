@@ -25,10 +25,27 @@ export const useChatStore = defineStore('chat', () => {
   const isGenerating = ref(false)
   const thinkingModeEnabled = ref(false)
   const abortController = ref<AbortController | null>(null)
+  const darkMode = ref<boolean>(localStorage.getItem('darkMode') === 'true')
 
   function toggleThinkingMode() {
     thinkingModeEnabled.value = !thinkingModeEnabled.value
   }
+
+  function toggleDarkMode() {
+    darkMode.value = !darkMode.value
+    localStorage.setItem('darkMode', String(darkMode.value))
+    applyDarkModeClass(darkMode.value)
+  }
+
+  function applyDarkModeClass(isDark: boolean) {
+    if (isDark) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
+  }
+
+  applyDarkModeClass(darkMode.value)
 
   function stopGenerating() {
     if (abortController.value) {
@@ -276,11 +293,13 @@ export const useChatStore = defineStore('chat', () => {
     isGenerating,
     thinkingModeEnabled,
     abortController,
+    darkMode,
     createConversation,
     deleteConversation,
     switchConversation,
     sendMessage,
     toggleThinkingMode,
+    toggleDarkMode,
     stopGenerating,
     clearCurrentMessages
   }

@@ -104,16 +104,17 @@ defineExpose({ focus })
   display: flex;
   gap: 12px;
   padding: 16px 20px;
-  border-top: 1px solid #e5e5e5;
-  background: #fff;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
   box-sizing: border-box;
   width: 100%;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 textarea {
   flex: 1;
   padding: 12px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   font-size: 14px;
   font-family: inherit;
@@ -123,15 +124,18 @@ textarea {
   min-width: 0;
   min-height: 40px;
   overflow-y: hidden;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
 textarea:focus {
   outline: none;
-  border-color: #4a90e2;
+  border-color: var(--accent-primary);
 }
 
 textarea:disabled {
-  background: #f5f5f5;
+  background: var(--input-disabled);
   cursor: not-allowed;
 }
 
@@ -144,8 +148,8 @@ textarea:disabled {
 
 .stop-btn {
   padding: 12px 16px;
-  background: #ef4444;
-  color: white;
+  background: var(--danger);
+  color: var(--text-inverse);
   border: none;
   border-radius: 8px;
   font-size: 14px;
@@ -155,13 +159,13 @@ textarea:disabled {
 }
 
 .stop-btn:hover {
-  background: #dc2626;
+  background: var(--danger-hover);
 }
 
 .send-btn {
   padding: 12px 24px;
-  background: #4a90e2;
-  color: white;
+  background: var(--accent-primary);
+  color: var(--text-inverse);
   border: none;
   border-radius: 8px;
   font-size: 14px;
@@ -171,11 +175,11 @@ textarea:disabled {
 }
 
 .send-btn:hover:not(:disabled) {
-  background: #357abd;
+  background: var(--accent-hover);
 }
 
 .send-btn:disabled {
-  background: #ccc;
+  background: var(--toggle-bg);
   cursor: not-allowed;
 }
 </style>
