@@ -25,6 +25,24 @@
         </div>
         <div class="header-right">
           <button
+            v-if="chatStore.currentConversation && chatStore.currentConversation.messages.length > 0"
+            class="copy-all-btn"
+            :class="{ 'copy-success': copyAllSuccess }"
+            @click="copyEntireConversation"
+            :title="copyAllSuccess ? '已复制整个对话!' : '复制整个对话'"
+          >
+            <svg v-if="copyAllSuccess" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+              <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+              <path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M14 2V8H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M8 13H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M8 17H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>{{ copyAllSuccess ? '已复制' : '复制对话' }}</span>
+          </button>
+          <button
             class="theme-toggle-btn"
             @click="chatStore.toggleDarkMode"
             :title="chatStore.darkMode ? '切换到浅色模式' : '切换到深色模式'"
@@ -125,6 +143,7 @@ import ConversationList from '@/components/ConversationList.vue'
 const chatStore = useChatStore()
 const messageInputRef = ref<InstanceType<typeof MessageInput>>()
 const messageListRef = ref<InstanceType<typeof MessageList>>()
+const copyAllSuccess = ref<boolean>(false)
 
 // 创建新会话
 function createNewConversation() {
@@ -166,6 +185,41 @@ async function handleSendMessage(content: string) {
 function handleStopGenerating() {
   chatStore.stopGenerating()
   messageInputRef.value?.focus()
+}
+
+// 复制整个对话
+async function copyEntireConversation() {
+  if (!chatStore.currentConversation) return
+  const messages = chatStore.currentConversation.messages.filter(m => m.content.trim())
+  if (messages.length === 0) return
+
+  const formatted = messages.map(m => {
+    const time = new Date(m.timestamp).toLocaleString('zh-CN')
+    const role = m.role === 'user' ? '我' : 'AI'
+    return `[${time}] ${role}：\n${m.content}`
+  }).join('\n\n---\n\n')
+
+  const header = `对话：${chatStore.currentConversation.title}\n时间：${new Date(chatStore.currentConversation.createdAt).toLocaleString('zh-CN')}\n共 ${messages.length} 条消息\n\n`
+  const fullText = header + formatted
+
+  try {
+    await navigator.clipboard.writeText(fullText)
+  } catch (err) {
+    // Fallback
+    const textarea = document.createElement('textarea')
+    textarea.value = fullText
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+  }
+
+  copyAllSuccess.value = true
+  setTimeout(() => {
+    copyAllSuccess.value = false
+  }, 2000)
 }
 </script>
 
@@ -266,6 +320,48 @@ function handleStopGenerating() {
 .theme-toggle-btn:hover {
   background: var(--bg-hover);
   transform: rotate(15deg);
+}
+
+.copy-all-btn {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.copy-all-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.copy-all-btn.copy-success {
+  background: rgba(76, 175, 80, 0.12);
+  border-color: rgba(76, 175, 80, 0.5);
+  color: #4caf50;
+  animation: copyAllSuccess 0.4s ease;
+}
+
+@keyframes copyAllSuccess {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .empty-state {

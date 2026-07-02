@@ -12,7 +12,29 @@
       </div>
       <div class="message-content">
         <div class="message-text" v-html="highlightContent(message.content)"></div>
-        <div class="message-time">{{ formatTime(message.timestamp) }}</div>
+        <div class="message-footer">
+          <span class="message-time">{{ formatTime(message.timestamp) }}</span>
+          <div class="message-actions">
+            <button
+              class="copy-btn"
+              :title="getCopyState(message.id) === 'success' ? '已复制!' : '复制'"
+              :class="{ 'copy-success': getCopyState(message.id) === 'success' }"
+              @click="copyMessage(message)"
+            >
+              <!-- 成功状态：绿色对勾 -->
+              <svg v-if="getCopyState(message.id) === 'success'" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <!-- 默认状态：文件纸张图标 -->
+              <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 2V8H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8 13H16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8 17H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
     
@@ -69,10 +91,15 @@ const props = defineProps<{
 
 const messageListRef = ref<HTMLElement>()
 const messageRefs = new Map<number, HTMLElement>()
+const copyStates = ref<Map<string, 'success' | 'error' | 'idle'>>(new Map())
 
 const displayedMessages = computed(() => {
   return props.messages.filter(m => m.content.trim() !== '')
 })
+
+function getCopyState(messageId: string): 'success' | 'error' | 'idle' {
+  return copyStates.value.get(messageId) || 'idle'
+}
 
 function setMessageRef(el: any, originalIndex: number) {
   if (el) {
@@ -160,6 +187,34 @@ function formatTime(timestamp: number): string {
   return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
+async function copyMessage(message: Message): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(message.content)
+    copyStates.value.set(message.id, 'success')
+    setTimeout(() => {
+      copyStates.value.delete(message.id)
+    }, 1500)
+  } catch (err) {
+    // Fallback for older browsers
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = message.content
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+      copyStates.value.set(message.id, 'success')
+      setTimeout(() => {
+        copyStates.value.delete(message.id)
+      }, 1500)
+    } catch (e) {
+      console.error('复制失败:', e)
+    }
+  }
+}
+
 function scrollToMatch(resultIndex: number) {
   if (resultIndex < 0 || !props.searchResults || !messageListRef.value) return
   const originalIndex = props.searchResults[resultIndex]
@@ -240,16 +295,63 @@ defineExpose({ scrollToMatch })
   color: var(--message-text-user);
 }
 
+.message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  gap: 8px;
+}
+
 .message-time {
   font-size: 12px;
   color: var(--text-muted);
-  margin-top: 4px;
-  text-align: right;
   transition: color 0.3s ease;
 }
 
-.message-item.user .message-time {
-  text-align: left;
+.message-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.copy-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.copy-btn:hover {
+  color: var(--accent-primary);
+  background: rgba(66, 133, 244, 0.08);
+}
+
+.copy-btn.copy-success {
+  color: #4caf50;
+  animation: copySuccess 0.3s ease;
+}
+
+@keyframes copySuccess {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.message-item.user .message-footer {
+  flex-direction: row-reverse;
 }
 
 .typing-indicator {
