@@ -42,10 +42,50 @@
       </div>
 
       <template v-else>
+        <!-- 搜索栏 -->
+        <div class="search-bar">
+          <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input
+              v-model="chatStore.searchKeyword"
+              type="text"
+              class="search-input"
+              :placeholder="chatStore.useRegex ? '输入正则表达式搜索...' : '搜索消息内容...'"
+              @keydown.enter.prevent="handleSearchEnter"
+            />
+            <button
+              v-if="chatStore.searchKeyword"
+              class="clear-btn"
+              @click="chatStore.clearSearch"
+              title="清空搜索"
+            >
+              ×
+            </button>
+          </div>
+          <div class="search-controls">
+            <button
+              class="regex-btn"
+              :class="{ active: chatStore.useRegex }"
+              @click="chatStore.toggleRegex"
+              title="切换正则表达式搜索"
+            >
+              .*
+            </button>
+            <span v-if="chatStore.searchKeyword" class="result-count">
+              {{ chatStore.currentMatchIndex >= 0 ? chatStore.currentMatchIndex + 1 : '?' }}/{{ chatStore.searchResultCount }} 条匹配
+            </span>
+          </div>
+        </div>
+
         <!-- 消息列表 -->
         <MessageList
           :messages="chatStore.currentConversation.messages"
           :is-generating="chatStore.isGenerating"
+          :search-keyword="chatStore.searchKeyword"
+          :use-regex="chatStore.useRegex"
+          :search-results="chatStore.searchResults"
+          :current-match-index="chatStore.currentMatchIndex"
+          ref="messageListRef"
         />
 
         <!-- 思考模式开关 -->
@@ -84,6 +124,7 @@ import ConversationList from '@/components/ConversationList.vue'
 
 const chatStore = useChatStore()
 const messageInputRef = ref<InstanceType<typeof MessageInput>>()
+const messageListRef = ref<InstanceType<typeof MessageList>>()
 
 // 创建新会话
 function createNewConversation() {
@@ -102,6 +143,13 @@ function handleDeleteConversation(id: string) {
   if (confirm('确定要删除这个对话吗？')) {
     chatStore.deleteConversation(id)
   }
+}
+
+// 搜索框回车：跳到下一个匹配项
+function handleSearchEnter() {
+  if (chatStore.searchResultCount === 0) return
+  chatStore.gotoNextMatch()
+  messageListRef.value?.scrollToMatch(chatStore.currentMatchIndex)
 }
 
 // 发送消息
@@ -308,5 +356,110 @@ function handleStopGenerating() {
   font-size: 13px;
   color: var(--text-secondary);
   user-select: none;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.search-input-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.search-input-wrapper:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1);
+}
+
+.search-icon {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--text-primary);
+  font-family: inherit;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.clear-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.clear-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.search-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.regex-btn {
+  padding: 6px 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: monospace;
+}
+
+.regex-btn:hover {
+  background: var(--bg-hover);
+}
+
+.regex-btn.active {
+  background: var(--accent-primary);
+  color: var(--text-inverse);
+  border-color: var(--accent-primary);
+}
+
+.result-count {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  white-space: nowrap;
 }
 </style>

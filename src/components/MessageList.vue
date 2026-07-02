@@ -1,16 +1,17 @@
 <template>
   <div class="message-list" ref="messageListRef">
     <div
-      v-for="message in displayedMessages"
+      v-for="(message, index) in displayedMessages"
       :key="message.id"
+      :ref="el => setMessageRef(el, getMessageOriginalIndex(message))"
       class="message-item"
-      :class="message.role"
+      :class="[message.role, { 'is-match': isMessageMatch(index), 'is-active-match': isActiveMatch(index) }]"
     >
       <div class="message-avatar">
         {{ message.role === 'user' ? '我' : 'AI' }}
       </div>
       <div class="message-content">
-        <div class="message-text">{{ message.content }}</div>
+        <div class="message-text" v-html="highlightContent(message.content)"></div>
         <div class="message-time">{{ formatTime(message.timestamp) }}</div>
       </div>
     </div>
@@ -60,13 +61,78 @@ import type { Message } from '@/stores/chat'
 const props = defineProps<{
   messages: Message[]
   isGenerating: boolean
+  searchKeyword?: string
+  useRegex?: boolean
+  searchResults?: number[]
+  currentMatchIndex?: number
 }>()
 
 const messageListRef = ref<HTMLElement>()
+const messageRefs = new Map<number, HTMLElement>()
 
 const displayedMessages = computed(() => {
   return props.messages.filter(m => m.content.trim() !== '')
 })
+
+function setMessageRef(el: any, originalIndex: number) {
+  if (el) {
+    messageRefs.set(originalIndex, el as HTMLElement)
+  }
+}
+
+function getMessageOriginalIndex(message: Message): number {
+  return props.messages.indexOf(message)
+}
+
+function isActiveMatch(displayedIndex: number): boolean {
+  if (!props.searchKeyword?.trim() || !props.searchResults || (props.currentMatchIndex ?? -1) < 0) {
+    return false
+  }
+  const message = displayedMessages.value[displayedIndex]
+  if (!message) return false
+  const originalIndex = props.messages.indexOf(message)
+  return props.searchResults[props.currentMatchIndex!] === originalIndex
+}
+
+function escapeHtml(text: string): string {
+  const div = document.createElement('div')
+  div.textContent = text
+  return div.innerHTML
+}
+
+function highlightContent(content: string): string {
+  const keyword = props.searchKeyword?.trim()
+  if (!keyword) {
+    return escapeHtml(content)
+  }
+
+  const escaped = escapeHtml(content)
+  
+  try {
+    if (props.useRegex) {
+      const regex = new RegExp(`(${keyword})`, 'gi')
+      return escaped.replace(regex, '<mark class="highlight">$1</mark>')
+    } else {
+      const escapedKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const regex = new RegExp(`(${escapedKeyword})`, 'gi')
+      return escaped.replace(regex, '<mark class="highlight">$1</mark>')
+    }
+  } catch (e) {
+    return escaped
+  }
+}
+
+function isMessageMatch(displayedIndex: number): boolean {
+  if (!props.searchKeyword?.trim() || !props.searchResults) {
+    return false
+  }
+  
+  const message = displayedMessages.value[displayedIndex]
+  if (!message) return false
+  
+  const originalIndex = props.messages.indexOf(message)
+  return props.searchResults.includes(originalIndex)
+}
 
 const hasEmptyAssistantMessage = computed(() => {
   return props.messages.some(m => m.role === 'assistant' && m.content.trim() === '')
@@ -93,6 +159,18 @@ function formatTime(timestamp: number): string {
   const date = new Date(timestamp)
   return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
+
+function scrollToMatch(resultIndex: number) {
+  if (resultIndex < 0 || !props.searchResults || !messageListRef.value) return
+  const originalIndex = props.searchResults[resultIndex]
+  if (originalIndex === undefined) return
+  const el = messageRefs.get(originalIndex)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+}
+
+defineExpose({ scrollToMatch })
 </script>
 
 <style scoped>
@@ -382,5 +460,113 @@ function formatTime(timestamp: number): string {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+.message-item.is-match {
+  position: relative;
+  animation: matchPulse 1.5s ease-out;
+}
+
+.message-item.is-match::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 60%;
+  background: var(--accent-primary);
+  border-radius: 2px;
+  animation: matchBar 1s ease-out;
+}
+
+@keyframes matchPulse {
+  0% {
+    transform: scale(0.98);
+  }
+  50% {
+    transform: scale(1.01);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes matchBar {
+  0% {
+    opacity: 0;
+    height: 0%;
+  }
+  100% {
+    opacity: 1;
+    height: 60%;
+  }
+}
+
+.message-text :deep(.highlight) {
+  background: linear-gradient(120deg, #ffd93d 0%, #ffeb3b 100%);
+  color: #333;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.dark .message-text :deep(.highlight) {
+  background: linear-gradient(120deg, #ff9800 0%, #ffc107 100%);
+  color: #1a1a1a;
+}
+
+.message-item.is-active-match {
+  background: rgba(66, 133, 244, 0.08);
+  border-radius: 12px;
+  animation: activeMatchPulse 1s ease-out;
+  transition: background-color 0.3s ease;
+}
+
+.message-item.is-active-match::before {
+  background: var(--accent-primary) !important;
+  box-shadow: 0 0 8px var(--accent-primary);
+  height: 80% !important;
+  animation: activeMatchBar 0.6s ease-out;
+}
+
+.message-item.is-active-match .message-text {
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.15);
+}
+
+@keyframes activeMatchPulse {
+  0% {
+    transform: scale(0.98);
+    background: rgba(66, 133, 244, 0.15);
+  }
+  50% {
+    transform: scale(1.01);
+  }
+  100% {
+    transform: scale(1);
+    background: rgba(66, 133, 244, 0.08);
+  }
+}
+
+@keyframes activeMatchBar {
+  0% {
+    opacity: 0;
+    height: 20%;
+    box-shadow: 0 0 0 var(--accent-primary);
+  }
+  50% {
+    height: 90%;
+    box-shadow: 0 0 12px var(--accent-primary);
+  }
+  100% {
+    opacity: 1;
+    height: 80%;
+    box-shadow: 0 0 8px var(--accent-primary);
+  }
+}
+
+.dark .message-item.is-active-match {
+  background: rgba(66, 133, 244, 0.15);
 }
 </style>

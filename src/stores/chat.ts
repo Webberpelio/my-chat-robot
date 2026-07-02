@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
 import { sendChatMessage, ChatMessage } from '@/api/chat'
 
@@ -26,6 +26,9 @@ export const useChatStore = defineStore('chat', () => {
   const thinkingModeEnabled = ref(false)
   const abortController = ref<AbortController | null>(null)
   const darkMode = ref<boolean>(localStorage.getItem('darkMode') === 'true')
+  const searchKeyword = ref<string>('')
+  const useRegex = ref<boolean>(false)
+  const currentMatchIndex = ref<number>(-1)
 
   function toggleThinkingMode() {
     thinkingModeEnabled.value = !thinkingModeEnabled.value
@@ -46,6 +49,62 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   applyDarkModeClass(darkMode.value)
+
+  function toggleRegex() {
+    useRegex.value = !useRegex.value
+    currentMatchIndex.value = -1
+  }
+
+  function clearSearch() {
+    searchKeyword.value = ''
+    currentMatchIndex.value = -1
+  }
+
+  function gotoNextMatch() {
+    if (searchResults.value.length === 0) {
+      currentMatchIndex.value = -1
+      return
+    }
+    currentMatchIndex.value = (currentMatchIndex.value + 1) % searchResults.value.length
+  }
+
+  const searchResults = computed(() => {
+    if (!searchKeyword.value.trim() || !currentConversation.value) return []
+    const keyword = searchKeyword.value.trim()
+    const messages = currentConversation.value.messages
+    const results: number[] = []
+    
+    for (let i = 0; i < messages.length; i++) {
+      const content = messages[i].content
+      if (!content.trim()) continue
+      
+      if (useRegex.value) {
+        try {
+          const regex = new RegExp(keyword, 'i')
+          if (regex.test(content)) {
+            results.push(i)
+          }
+        } catch (e) {
+          // 无效正则表达式，跳过
+        }
+      } else {
+        if (content.toLowerCase().includes(keyword.toLowerCase())) {
+          results.push(i)
+        }
+      }
+    }
+    return results
+  })
+
+  const searchResultCount = computed(() => {
+    return searchResults.value.length
+  })
+
+  watch(searchKeyword, (newVal, oldVal) => {
+    if (newVal.trim() !== oldVal?.trim()) {
+      currentMatchIndex.value = -1
+    }
+  })
 
   function stopGenerating() {
     if (abortController.value) {
@@ -86,6 +145,7 @@ export const useChatStore = defineStore('chat', () => {
     const conversation = conversations.value.find(c => c.id === id)
     if (conversation) {
       currentConversationId.value = id
+      searchKeyword.value = ''
     }
   }
 
@@ -294,12 +354,20 @@ export const useChatStore = defineStore('chat', () => {
     thinkingModeEnabled,
     abortController,
     darkMode,
+    searchKeyword,
+    useRegex,
+    currentMatchIndex,
+    searchResults,
+    searchResultCount,
     createConversation,
     deleteConversation,
     switchConversation,
     sendMessage,
     toggleThinkingMode,
     toggleDarkMode,
+    toggleRegex,
+    clearSearch,
+    gotoNextMatch,
     stopGenerating,
     clearCurrentMessages
   }
