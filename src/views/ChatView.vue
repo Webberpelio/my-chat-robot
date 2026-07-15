@@ -52,7 +52,15 @@
           :is-generating="chatStore.isGenerating"
           @send="handleSendMessage"
           @stop="handleStopGenerating"
-        />
+        /><button @click="startVoiceRec">语音输入</button>
+<div style="margin: 0 10px">
+  <span>朗读语速：</span>
+  <input type="range" min="0.5" max="2" step="0.1" v-model="rate">
+</div>
+<select v-model="voiceIdx">
+  <option value="0">女声</option>
+  <option value="1">男声</option>
+</select>
       </template>
     </div>
   </div>
@@ -101,6 +109,33 @@ async function handleSendMessage(content: string) {
 function handleStopGenerating() {
   chatStore.stopGenerating()
   messageInputRef.value?.focus()
+}
+// 语音功能变量
+let recognition: any = null
+const rate = ref(1)
+const voiceIdx = ref(0)
+
+// 点击按钮开启语音识别
+const startVoiceRec = () => {
+  const SpeechRecognition = (window as any).webkitSpeechRecognition
+  recognition = new SpeechRecognition()
+  recognition.lang = 'zh-CN'
+  recognition.continuous = false
+  recognition.onresult = (e: any) => {
+    // 识别文字填入输入框
+    messageInputRef.value!.setText(e.results[0][0].transcript)
+  }
+  recognition.start()
+}
+
+// AI回复朗读函数
+const speakText = (text: string) => {
+  const utter = new SpeechSynthesisUtterance(text)
+  utter.lang = 'zh-CN'
+  utter.rate = rate.value
+  const voices = window.speechSynthesis.getVoices()
+  if (voices.length) utter.voice = voices[voiceIdx.value]
+  window.speechSynthesis.speak(utter)
 }
 </script>
 
