@@ -10,7 +10,10 @@
         {{ message.role === 'user' ? '我' : 'AI' }}
       </div>
       <div class="message-content">
-        <div class="message-text">{{ message.content }}</div>
+        <div v-if="message.role === 'assistant'" class="message-text markdown-body">
+          <MarkdownRenderer :content="message.content" />
+        </div>
+        <div v-else class="message-text">{{ message.content }}</div>
         <div class="message-time">{{ formatTime(message.timestamp) }}</div>
       </div>
     </div>
@@ -56,6 +59,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, computed } from 'vue'
 import type { Message } from '@/stores/chat'
+import MarkdownRenderer from './MarkdownRenderer.vue'
 
 const props = defineProps<{
   messages: Message[]
@@ -153,6 +157,10 @@ function formatTime(timestamp: number): string {
   line-height: 1.6;
   word-wrap: break-word;
   white-space: pre-wrap;
+}
+
+.message-text.markdown-body {
+  white-space: normal;
 }
 
 .message-item.user .message-text {
