@@ -1,424 +1,62 @@
-# AI 对话助手项目教学文档
+# 技术文档 - 语音输入与朗读扩展模块
+## 1. 整体技术路线
+### 核心API
+1. Web Speech Recognition：webkitSpeechRecognition，负责语音转文字（语音输入）
+2. Web Speech Synthesis：SpeechSynthesis，负责文字转语音（朗读TTS）
+### 开发框架
+基于Vue3 + TypeScript 开发，原生浏览器API，无需额外引入第三方音频SDK；
+### 页面交互
+原生input滑块、select下拉框、button按钮完成控制交互，绑定变量联动语音参数。
 
-## 一、项目概述
-
-本项目是一个基于 Vue 3 + TypeScript 的 AI 对话助手应用，实现了类似豆包的大模型对话功能，支持会话管理、思考模式、流式响应等特性。
-
-## 二、技术栈
-
-| 技术 | 版本 | 用途 |
-|------|------|------|
-| Vue 3 | ^3.4.0 | 前端框架 |
-| TypeScript | ~5.4.0 | 类型安全 |
-| Pinia | ^2.1.0 | 状态管理 |
-| Vue Router | ^4.3.0 | 路由管理 |
-| Vite | ^5.4.0 | 构建工具 |
-| Axios | ^1.6.0 | HTTP 请求 |
-| UUID | ^9.0.0 | 唯一标识生成 |
-
-## 三、项目目录结构
-
-```
-my-chat-robot/
-├── src/
-│   ├── api/                    # API 接口层
-│   │   └── chat.ts            # 聊天 API，处理流式响应
-│   │
-│   ├── components/             # 公共组件
-│   │   ├── MessageList.vue    # 消息列表组件（含思考模式展示）
-│   │   ├── MessageInput.vue   # 消息输入组件（自适应高度）
-│   │   └── ConversationList.vue # 会话列表组件
-│   │
-│   ├── config/                 # 配置文件
-│   │   └── ai-config.ts       # 大模型配置（API地址、密钥等）
-│   │
-│   ├── router/                 # 路由配置
-│   │   └── index.ts           # 路由定义
-│   │
-│   ├── stores/                 # 状态管理
-│   │   └── chat.ts            # 聊天状态（会话、消息、思考模式）
-│   │
-│   ├── views/                  # 页面视图
-│   │   └── ChatView.vue       # 主聊天页面
-│   │
-│   ├── App.vue                # 根组件
-│   ├── main.ts                # 入口文件
-│   └── vite-env.d.ts          # 类型声明
-│
-├── .env                       # 环境变量配置（包含敏感信息）
-├── .env.example               # 环境变量示例
-├── package.json               # 项目依赖
-├── tsconfig.json              # TypeScript 配置
-├── vite.config.ts             # Vite 配置
-└── TEACHING.md                # 本教学文档
-```
-
-## 四、需求列表
-
-### 4.1 核心功能需求
-
-| 序号 | 需求描述 | 优先级 | 状态 |
-|------|----------|--------|------|
-| 1 | 实现 Vue 工程搭建 | P0 | ✅ 已完成 |
-| 2 | 实现大模型对话功能 | P0 | ✅ 已完成 |
-| 3 | 预留大模型配置信息 | P0 | ✅ 已完成 |
-| 4 | 创建会话功能 | P0 | ✅ 已完成 |
-| 5 | 切换会话功能 | P0 | ✅ 已完成 |
-| 6 | 删除会话功能 | P1 | ✅ 已完成 |
-
-### 4.2 用户体验需求
-
-| 序号 | 需求描述 | 优先级 | 状态 |
-|------|----------|--------|------|
-| 7 | 流式响应，实时显示消息 | P0 | ✅ 已完成 |
-| 8 | 思考模式开关 | P1 | ✅ 已完成 |
-| 9 | 思考过程动态展示 | P1 | ✅ 已完成 |
-| 10 | 停止生成按钮 | P1 | ✅ 已完成 |
-| 11 | 输入框自动聚焦 | P2 | ✅ 已完成 |
-| 12 | 输入框自适应高度 | P2 | ✅ 已完成 |
-| 13 | 等待响应动画 | P2 | ✅ 已完成 |
-
-## 五、功能详细说明
-
-### 5.1 大模型对话
-
-**功能描述**：用户发送消息后，实时显示大模型的响应内容。
-
-**技术要点**：
-- 使用 Fetch API 处理流式响应
-- 通过 `AbortController` 支持取消请求
-- 响应内容逐字显示，提升用户体验
-
-**关键代码**：
+## 2. 核心代码说明
+### 2.1 语音识别核心代码
 ```typescript
-// src/api/chat.ts
-const response = await fetch(url, {
-  method: 'POST',
-  body: JSON.stringify({ stream: true }),
-  signal: abortController?.signal
-})
+// 初始化语音识别实例
+const recognition = new webkitSpeechRecognition()
+recognition.continuous = false // 单次识别，说完自动结束
+recognition.lang = 'zh-CN' // 设置识别语言中文
 
-const reader = response.body?.getReader()
-while (true) {
-  const { done, value } = await reader.read()
-  if (done) break
-  // 解析并回调每个 chunk
-  onStream(content)
-}
-```
-
-### 5.2 会话管理
-
-**功能描述**：支持创建、切换、删除会话，每个会话独立保存消息历史。
-
-**技术要点**：
-- 使用 Pinia 管理会话状态
-- 每个会话包含唯一 ID、标题、消息列表
-- 会话标题自动取首条消息前 20 字符
-
-**数据结构**：
+// 监听识别结果回调
+recognition.onresult = (event) => {
+  // 提取识别到的文本
+  const text = event.results[0][0].transcript
+  inputText.value = text // 回填到输入框
+}### 2.2 语音朗读核心代码
 ```typescript
-interface Conversation {
-  id: string
-  title: string
-  messages: Message[]
-  createdAt: number
-  updatedAt: number
+function speak(text: string) {
+  // 创建朗读文本实例
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = 'zh-CN'
+  utterance.rate = speedValue // 绑定页面滑块的语速数值
+  // 匹配选择的音色
+  const voices = speechSynthesis.getVoices()
+  utterance.voice = voices[voiceIndex]
+
+  speechSynthesis.speak(utterance) // 执行朗读
 }
-
-interface Message {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  timestamp: number
-  thinking?: string[]  // 思考步骤
-}
-```
-
-### 5.3 思考模式
-
-**功能描述**：开启后，在大模型响应前显示思考过程，避免页面长停顿。
-
-**技术要点**：
-- 根据用户问题动态生成思考步骤
-- 思考步骤逐个显示，带动画效果
-- 思考完成后显示等待动画
-
-**实现逻辑**：
-```typescript
-// 1. 分析用户问题，提取关键词
-function analyzeQuestion(userMessage: string): string {
-  const target = userMessage.match(/(学校|专业|学科)/)?.[0] || '该话题'
-  const aspect = userMessage.match(/(实力|水平|排名)/)?.[0] || '相关信息'
-  return `${target}的${aspect}`
-}
-
-// 2. 生成个性化思考步骤
-function generateThinkingProcess(userMessage: string): string[] {
-  const analysis = analyzeQuestion(userMessage)
-  return [
-    `分析问题：${userMessage}`,
-    `识别这是一个评价分析类请求`,
-    `聚焦核心问题：${analysis}`,
-    // ...更多步骤
-  ]
-}
-
-// 3. 定时显示思考步骤
-const thinkingInterval = setInterval(() => {
-  if (thinkingIndex < thinkingSteps.length) {
-    assistantMessage.thinking = [..., thinkingSteps[thinkingIndex]]
-    thinkingIndex++
-  }
-}, 300)
-```
-
-### 5.4 停止生成
-
-**功能描述**：用户可随时点击停止按钮终止当前响应。
-
-**技术要点**：
-- 使用 `AbortController` 取消请求
-- 捕获 `AbortError` 异常，不显示错误提示
-- 保留已接收的部分响应内容
-
-**关键代码**：
-```typescript
-// 创建 AbortController
-abortController.value = new AbortController()
-
-// 传递给 API
-await sendChatMessage(messages, config, onStream, abortController.value)
-
-// 取消请求
-function stopGenerating() {
-  abortController.value?.abort()
-}
-```
-
-### 5.5 输入框自适应
-
-**功能描述**：输入内容超出高度时自动增高，超过最大高度显示滚动条。
-
-**技术要点**：
-- 监听 `@input` 事件实时调整高度
-- 使用 `scrollHeight` 计算实际高度
-- 超过最大高度时启用 `overflow-y: auto`
-
-**关键代码**：
-```typescript
-function resizeTextarea() {
-  const textarea = textareaRef.value
-  textarea.style.height = 'auto'
-  const scrollHeight = textarea.scrollHeight
-
-  if (scrollHeight > MAX_HEIGHT) {
-    textarea.style.height = `${MAX_HEIGHT}px`
-    textarea.style.overflowY = 'auto'
-  } else {
-    textarea.style.height = `${scrollHeight}px`
-    textarea.style.overflowY = 'hidden'
-  }
-}
-```
-
-## 六、配置说明
-
-### 6.1 环境变量配置
-
-项目使用环境变量管理大模型配置，确保敏感信息安全。
-
-**配置步骤**：
-
-1. 复制 `.env.example` 为 `.env`：
-```bash
-cp .env.example .env
-```
-
-2. 编辑 `.env` 文件，填入实际配置：
-```bash
-# API 基础地址
-VITE_API_BASE_URL=https://api.openai.com/v1
-
-# API 密钥
-VITE_API_KEY=your-api-key-here
-
-# 模型名称
-VITE_API_MODEL=gpt-3.5-turbo
-
-# 最大 Token 数
-VITE_API_MAX_TOKENS=2000
-
-# 温度参数 (0-2)
-VITE_API_TEMPERATURE=0.7
-
-# 系统提示词
-VITE_API_SYSTEM_PROMPT=你是一个有帮助的AI助手。
-```
-
-**环境变量说明**：
-
-| 变量名 | 说明 | 示例值 |
-|--------|------|--------|
-| VITE_API_BASE_URL | API 基础地址 | https://api.openai.com/v1 |
-| VITE_API_KEY | API 密钥 | sk-xxx |
-| VITE_API_MODEL | 模型名称 | gpt-3.5-turbo |
-| VITE_API_MAX_TOKENS | 最大 Token 数 | 2000 |
-| VITE_API_TEMPERATURE | 温度参数 | 0.7 |
-| VITE_API_SYSTEM_PROMPT | 系统提示词 | 你是一个有帮助的AI助手 |
-
-**安全提示**：
-- `.env` 文件包含敏感信息，不会被提交到 Git
-- `.env.example` 文件作为配置示例，可以安全提交
-
-### 6.2 配置文件说明
-
-配置文件 `src/config/ai-config.ts` 从环境变量读取配置：
-
-```typescript
-export const aiConfig: AIModelConfig = {
-  baseURL: import.meta.env.VITE_API_BASE_URL,
-  apiKey: import.meta.env.VITE_API_KEY,
-  model: import.meta.env.VITE_API_MODEL,
-  maxTokens: parseInt(import.meta.env.VITE_API_MAX_TOKENS) || 2000,
-  temperature: parseFloat(import.meta.env.VITE_API_TEMPERATURE) || 0.7,
-  systemPrompt: import.meta.env.VITE_API_SYSTEM_PROMPT
-}
-```
-
-### 6.3 思考模式配置
-
-在 `src/stores/chat.ts` 中可调整：
-
-```typescript
-const MIN_THINKING_DURATION = 1500  // 最小思考时长（毫秒）
-const THINKING_INTERVAL = 300       // 思考步骤间隔（毫秒）
-```
-
-## 七、运行项目
-
-```bash
-# 安装依赖
-npm install
-
-# 启动开发服务器
-npm run dev
-
-# 构建生产版本
-npm run build
-```
-
-## 八、学习要点
-
-### 8.1 Vue 3 Composition API
-
-本项目大量使用 Vue 3 的组合式 API：
-
-- `ref` / `reactive`：响应式数据
-- `computed`：计算属性
-- `watch`：侦听器
-- `defineProps` / `defineEmits`：组件通信
-- `defineExpose`：暴露组件方法
-
-### 8.2 Pinia 状态管理
-
-使用 Pinia 进行全局状态管理：
-
-```typescript
-export const useChatStore = defineStore('chat', () => {
-  const conversations = ref<Conversation[]>([])
-  const currentConversationId = ref<string | null>(null)
-
-  function createConversation() { /* ... */ }
-  function sendMessage(content: string) { /* ... */ }
-
-  return { conversations, currentConversationId, createConversation, sendMessage }
-})
-```
-
-### 8.3 流式响应处理
-
-使用 Fetch API + ReadableStream 处理流式数据：
-
-```typescript
-const reader = response.body?.getReader()
-const decoder = new TextDecoder()
-
-while (true) {
-  const { done, value } = await reader.read()
-  if (done) break
-
-  const chunk = decoder.decode(value)
-  // 解析 SSE 格式数据
-  const lines = chunk.split('\n')
-  for (const line of lines) {
-    if (line.startsWith('data: ')) {
-      const data = JSON.parse(line.slice(6))
-      onStream(data.choices[0]?.delta?.content)
-    }
-  }
-}
-```
-
-### 8.4 CSS 动画
-
-使用 CSS `@keyframes` 实现动画效果：
-
-```css
-@keyframes dotBounce {
-  0%, 80%, 100% {
-    transform: scale(0);
-    opacity: 0.5;
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.waiting-dots span {
-  animation: dotBounce 1.4s infinite ease-in-out both;
-}
-```
-
-### 8.5 环境变量配置
-
-使用 Vite 的环境变量功能管理敏感配置：
-
-```typescript
-// .env 文件
-VITE_API_KEY=your-api-key
-
-// 使用配置
-export const aiConfig = {
-  apiKey: import.meta.env.VITE_API_KEY
-}
-```
-
-## 九、扩展建议
-
-1. **持久化存储**：使用 `localStorage` 或 `IndexedDB` 保存会话历史
-2. **多模型支持**：添加模型选择功能，支持切换不同大模型
-3. **消息编辑**：支持编辑已发送的消息并重新生成响应
-4. **导出功能**：支持导出对话记录为 Markdown 或 PDF
-5. **主题切换**：添加深色模式支持
-
----
-
-**文档版本**：v1.0
-
-**最后更新**：2026年6月20日
-## 新增语音模块技术实现
-### 1. 语音识别（语音转文字）
-使用 `window.webkitSpeechRecognition` 浏览器原生接口，无需额外后端服务：
-- 逻辑流程：点击麦克风 → 请求麦克风权限 → 实时监听语音流 → 转换文本 → 回填输入框；
-- 配置参数：开启连续识别、实时返回临时识别结果，语音结束自动停止识别。
-
-### 2. 文本朗读（文字转语音）
-基于 `window.speechSynthesis` 语音合成接口：
-- 逻辑流程：点击朗读按钮 → 获取当前消息文本 → 创建语音播报实例 → 播放音频；
-- 拓展配置：提供语速调节（0.5~2倍速）、中英文音色切换功能。
-
-### 3. 代码存放位置
-语音功能组件代码存放路径：`src/components/VoiceInput.vue`
-语音工具封装函数存放路径：`src/utils/voice.js`
+### 2.3 控件联动逻辑
+1. 语速滑块：双向绑定 `speedValue`，范围0.5~2，实时赋值给utterance.rate；
+2. 音色下拉框：切换 `voiceIndex`，从浏览器语音列表选择男声/女声；
+3. 浏览器检测：判断 `window.webkitSpeechRecognition` 是否存在，不存在则禁用语音按钮。
+
+## 3. 开发过程遇到的问题与解决方案
+### 问题1：页面加载时获取不到浏览器语音列表voices
+原因：语音列表加载存在异步延迟，页面初始化直接获取为空
+解决：监听 `speechSynthesis.onvoiceschanged` 事件，列表加载完成后再读取音色数组。
+
+### 问题2：部分浏览器麦克风权限被拦截，语音识别无响应
+原因：HTTP协议页面无法调用麦克风，仅HTTPS/本地localhost允许麦克风权限
+解决：项目本地使用localhost运行；部署时使用HTTPS域名；增加权限提示文案。
+
+### 问题3：连续多次点击朗读，语音重叠混乱
+原因：SpeechSynthesis会排队朗读，多次触发会依次播报
+解决：每次执行speak前调用 `speechSynthesis.cancel()` 清空队列，停止上一段朗读。
+
+### 问题4：语音识别识别中途不会自动停止，持续录音
+解决：设置 `recognition.continuous = false`，单次说话结束自动终止识别。
+
+## 4. 拓展优化方向
+1. 增加朗读暂停、停止按钮；
+2. 支持多语种识别与朗读切换；
+3. 增加音量调节控件；
+4. 识别过程实时展示录音状态动画。
