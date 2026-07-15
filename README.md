@@ -1,158 +1,28 @@
-# AI 对话助手
+# AI对话助手扩展功能：语音输入与朗读（第8组）
+## 一、功能介绍
+本项目基于原AI对话助手进行功能扩展，使用浏览器原生 Web Speech API 实现完整语音交互能力，满足小组任务全部需求：
+1. 语音输入识别：点击页面语音按钮，麦克风采集人声，识别文字自动填入输入框；
+2. AI回复语音朗读：AI生成文本回复后，一键触发语音朗读播报；
+3. 朗读语速自定义调节：提供滑动条，支持0.5~2倍播放速度；
+4. 音色切换：支持男声、女声两种音色切换朗读；
+5. 兼容处理：对不支持语音API的浏览器给出文字提示。
 
-一个基于 Vue 3 的 AI 对话应用，支持多会话管理和流式响应。
+## 二、实现思路
+1. 语音输入：调用 `webkitSpeechRecognition` 语音识别API，监听识别结果事件，提取文字回填输入框；
+2. 语音朗读：使用 `SpeechSynthesis` 文本转语音API，通过Utterance对象存储待朗读文本；
+3. 交互控件：页面新增语音触发按钮、语速滑块、音色下拉选择框；
+4. 数据联动：滑块数值绑定朗读语速rate参数，下拉框切换语音voice；
+5. 异常兜底：检测浏览器语音API可用性，不可用时禁用控件并提示用户。
 
-## 功能特性
+## 三、使用说明
+1. 语音输入操作
+- 点击输入框旁「语音输入」按钮，浏览器会请求麦克风权限，允许后开始录音；
+- 说话完成后自动识别文字，填充至输入框，可编辑后发送对话。
 
-- ✅ 大模型对话功能
-- ✅ 创建、切换、删除会话
-- ✅ 流式响应显示
-- ✅ 会话历史记录
-- ✅ 响应式界面设计
-- ✅ 思考模式（可开关）
-- ✅ 停止生成按钮
-- ✅ 输入框自动聚焦
-- ✅ 输入框自适应高度
+2. AI回复朗读操作
+- 对话发送完成，AI返回文本内容后，点击回复气泡内「朗读」按钮即可播报；
+- 拖动页面语速滑块，实时调整朗读快慢；
+- 下拉菜单选择男声/女声，切换播报音色。
 
-## 技术栈
-
-- Vue 3 + TypeScript
-- Vue Router
-- Pinia (状态管理)
-- Axios (HTTP 请求)
-- Vite (构建工具)
-
-## 快速开始
-
-### 1. 安装依赖
-
-```bash
-npm install
-```
-
-### 2. 配置大模型 API
-
-项目使用环境变量管理大模型配置，确保敏感信息安全。
-
-**步骤 1**: 复制环境变量示例文件作为模板
-
-```bash
-# Linux / macOS
-cp .env.example .env
-
-# Windows (PowerShell)
-Copy-Item .env.example .env
-
-# Windows (CMD)
-copy .env.example .env
-```
-
-**步骤 2**: 编辑 `.env` 文件，填入您的实际配置
-
-```bash
-# API 基础地址（根据您使用的大模型服务修改）
-VITE_API_BASE_URL=https://api.openai.com/v1
-
-# API 密钥（替换为您自己的密钥）
-VITE_API_KEY=sk-your-api-key-here
-
-# 模型名称
-VITE_API_MODEL=gpt-3.5-turbo
-
-# 最大 Token 数（控制响应长度）
-VITE_API_MAX_TOKENS=2000
-
-# 温度参数 (0-2，越高越随机)
-VITE_API_TEMPERATURE=0.7
-
-# 系统提示词（定义 AI 的角色和行为）
-VITE_API_SYSTEM_PROMPT=你是一个有帮助的AI助手。
-```
-
-**支持的配置项**:
-
-| 变量名 | 说明 | 示例值 |
-|--------|------|--------|
-| `VITE_API_BASE_URL` | API 基础地址 | https://api.openai.com/v1 |
-| `VITE_API_KEY` | API 密钥 | sk-xxx |
-| `VITE_API_MODEL` | 模型名称 | gpt-3.5-turbo |
-| `VITE_API_MAX_TOKENS` | 最大生成令牌数 | 2000 |
-| `VITE_API_TEMPERATURE` | 温度参数 (0-2) | 0.7 |
-| `VITE_API_SYSTEM_PROMPT` | 系统提示词 | 你是一个有帮助的AI助手 |
-
-**配置模板说明**:
-
-- `.env.example` 是配置模板文件，包含所有必需的配置项和注释说明
-- 该文件会被提交到 GitHub，供其他使用者参考
-- `.env` 是实际配置文件，包含敏感信息，**不会**被提交到版本控制
-- 每次新增配置项时，需要同步更新 `.env.example` 文件
-
-**安全提示**:
-- `.env` 文件已添加到 `.gitignore`，确保敏感信息不会泄露
-- 请勿将 API 密钥硬编码到代码中
-- 定期轮换您的 API 密钥
-
-### 3. 启动开发服务器
-
-```bash
-npm run dev
-```
-
-### 4. 构建生产版本
-
-```bash
-npm run build
-```
-
-## 项目结构
-
-```
-my-chat-robot/
-├── src/
-│   ├── api/              # API 调用封装
-│   │   └── chat.ts       # 聊天 API（流式响应处理）
-│   ├── components/       # Vue 组件
-│   │   ├── ConversationList.vue  # 会话列表
-│   │   ├── MessageInput.vue      # 消息输入框（自适应高度）
-│   │   └── MessageList.vue       # 消息列表（含思考模式）
-│   ├── config/           # 配置文件
-│   │   └── ai-config.ts  # 大模型配置（从环境变量读取）
-│   ├── router/           # 路由配置
-│   ├── stores/           # Pinia 状态管理
-│   │   └── chat.ts       # 会话状态管理
-│   ├── views/            # 页面组件
-│   │   └── ChatView.vue  # 对话页面
-│   ├── App.vue           # 根组件
-│   ├── main.ts           # 入口文件
-│   └── style.css         # 全局样式
-├── .env                  # 环境变量配置（包含敏感信息）
-├── .env.example          # 环境变量示例（安全提交）
-├── .gitignore            # Git 忽略配置
-├── package.json          # 项目依赖
-├── tsconfig.json         # TypeScript 配置
-└── vite.config.ts        # Vite 配置
-```
-
-## 使用说明
-
-1. **创建新对话**: 点击左侧"新建对话"按钮
-2. **发送消息**: 在底部输入框输入消息，按 Enter 或点击"发送"按钮
-3. **切换会话**: 点击左侧会话列表中的会话项
-4. **删除会话**: 将鼠标悬停在会话项上，点击出现的删除按钮
-
-## 支持的大模型服务
-
-本项目支持所有兼容 OpenAI API 格式的大模型服务，包括但不限于：
-
-- OpenAI (GPT-3.5, GPT-4)
-- Claude (通过兼容接口)
-- 国产大模型 (通义千问、文心一言等，需使用兼容接口)
-- 本地部署的大模型 (如 Ollama)
-
-只需修改 `ai-config.ts` 中的配置即可切换不同的模型服务。
-
-## 注意事项
-
-- 请妥善保管您的 API Key，不要提交到版本控制系统
-- 流式响应需要服务端支持 SSE (Server-Sent Events)
-- 建议在生产环境中使用环境变量管理敏感配置
+3. 浏览器兼容提示
+- 推荐使用Chrome、Edge浏览器；Firefox、部分浏览器不支持语音识别功能，会提示无法使用语音功能。
