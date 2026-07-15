@@ -238,4 +238,56 @@ function handleStopGenerating() {
   color: #64748b;
   user-select: none;
 }
+
+@media (max-width: 720px) {
+  .chat-container {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: 72px;
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid #e5e5e5;
+  }
+
+  .sidebar-header {
+    width: 132px;
+    padding: 10px;
+    border-right: 1px solid #e5e5e5;
+    border-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .new-chat-btn {
+    height: 100%;
+    padding: 8px;
+  }
+
+  .sidebar :deep(.conversation-list) {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .sidebar :deep(.conversation-item) {
+    min-width: 150px;
+    margin-bottom: 0;
+    padding: 8px 10px;
+  }
+
+  .sidebar :deep(.delete-btn) {
+    opacity: 1;
+  }
+
+  .chat-main {
+    min-height: 0;
+  }
+
+  .thinking-toggle {
+    padding: 7px 12px;
+  }
+}
 </style>

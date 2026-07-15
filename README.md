@@ -1,158 +1,112 @@
-# AI 对话助手
+# AI 对话助手：消息复制与分享
 
-一个基于 Vue 3 的 AI 对话应用，支持多会话管理和流式响应。
+第 3 组课程作业，在原有 Vue 3 AI 对话助手中实现单条消息复制和整段对话复制功能。
 
-## 功能特性
+## 功能介绍
 
-- ✅ 大模型对话功能
-- ✅ 创建、切换、删除会话
-- ✅ 流式响应显示
-- ✅ 会话历史记录
-- ✅ 响应式界面设计
-- ✅ 思考模式（可开关）
-- ✅ 停止生成按钮
-- ✅ 输入框自动聚焦
-- ✅ 输入框自适应高度
+### 单条消息复制
 
-## 技术栈
+- 每条用户消息和 AI 消息下方都有“复制”按钮。
+- 点击后仅复制当前消息正文，不包含页面样式或其他消息。
+- 复制成功后，按钮会短暂显示“已复制”，页面顶部同时显示成功提示。
 
-- Vue 3 + TypeScript
-- Vue Router
-- Pinia (状态管理)
-- Axios (HTTP 请求)
-- Vite (构建工具)
+### 整段对话复制
 
-## 快速开始
+- 消息列表顶部提供“复制对话”按钮。
+- 点击后复制当前会话中所有非空消息。
+- 复制结果按角色、时间和正文排版，例如：
 
-### 1. 安装依赖
+```text
+我  14:30
+请介绍一下 Vue 3。
+
+AI  14:31
+Vue 3 是一个用于构建用户界面的渐进式框架。
+```
+
+### 操作反馈与兼容处理
+
+- 成功时显示“消息已复制到剪贴板”或已复制的消息数量。
+- 失败时显示“复制失败，请检查浏览器剪贴板权限”。
+- 优先使用 Clipboard API；浏览器不支持或拒绝访问时，自动尝试兼容复制方案。
+- 支持鼠标、键盘和移动端触控操作。
+
+## 实现思路
+
+1. 在 `src/utils/clipboard.ts` 中封装统一复制函数，集中处理空内容、Clipboard API 和兼容回退。
+2. 在 `MessageList.vue` 中为每条消息渲染复制按钮，并通过消息对象获取对应正文。
+3. 使用计算属性过滤空消息，将当前会话格式化为纯文本后一次性写入剪贴板。
+4. 使用 Vue 响应式状态控制按钮反馈和 Toast，定时自动恢复，不改变消息列表布局。
+5. 增加键盘焦点、移动端常显按钮和减少动画模式，保证不同设备上的可用性。
+
+## 使用说明
+
+### 环境要求
+
+- Node.js 18 或更高版本
+- npm 9 或更高版本
+- 支持现代 JavaScript 的浏览器
+
+### 安装与启动
 
 ```bash
 npm install
-```
-
-### 2. 配置大模型 API
-
-项目使用环境变量管理大模型配置，确保敏感信息安全。
-
-**步骤 1**: 复制环境变量示例文件作为模板
-
-```bash
-# Linux / macOS
-cp .env.example .env
-
-# Windows (PowerShell)
 Copy-Item .env.example .env
-
-# Windows (CMD)
-copy .env.example .env
-```
-
-**步骤 2**: 编辑 `.env` 文件，填入您的实际配置
-
-```bash
-# API 基础地址（根据您使用的大模型服务修改）
-VITE_API_BASE_URL=https://api.openai.com/v1
-
-# API 密钥（替换为您自己的密钥）
-VITE_API_KEY=sk-your-api-key-here
-
-# 模型名称
-VITE_API_MODEL=gpt-3.5-turbo
-
-# 最大 Token 数（控制响应长度）
-VITE_API_MAX_TOKENS=2000
-
-# 温度参数 (0-2，越高越随机)
-VITE_API_TEMPERATURE=0.7
-
-# 系统提示词（定义 AI 的角色和行为）
-VITE_API_SYSTEM_PROMPT=你是一个有帮助的AI助手。
-```
-
-**支持的配置项**:
-
-| 变量名 | 说明 | 示例值 |
-|--------|------|--------|
-| `VITE_API_BASE_URL` | API 基础地址 | https://api.openai.com/v1 |
-| `VITE_API_KEY` | API 密钥 | sk-xxx |
-| `VITE_API_MODEL` | 模型名称 | gpt-3.5-turbo |
-| `VITE_API_MAX_TOKENS` | 最大生成令牌数 | 2000 |
-| `VITE_API_TEMPERATURE` | 温度参数 (0-2) | 0.7 |
-| `VITE_API_SYSTEM_PROMPT` | 系统提示词 | 你是一个有帮助的AI助手 |
-
-**配置模板说明**:
-
-- `.env.example` 是配置模板文件，包含所有必需的配置项和注释说明
-- 该文件会被提交到 GitHub，供其他使用者参考
-- `.env` 是实际配置文件，包含敏感信息，**不会**被提交到版本控制
-- 每次新增配置项时，需要同步更新 `.env.example` 文件
-
-**安全提示**:
-- `.env` 文件已添加到 `.gitignore`，确保敏感信息不会泄露
-- 请勿将 API 密钥硬编码到代码中
-- 定期轮换您的 API 密钥
-
-### 3. 启动开发服务器
-
-```bash
 npm run dev
 ```
 
-### 4. 构建生产版本
+浏览器打开终端显示的本地地址。配置大模型服务时，编辑 `.env`：
+
+```dotenv
+VITE_API_BASE_URL=https://api.openai.com/v1
+VITE_API_KEY=sk-your-api-key-here
+VITE_API_MODEL=gpt-3.5-turbo
+VITE_API_MAX_TOKENS=2000
+VITE_API_TEMPERATURE=0.7
+```
+
+不要提交包含真实密钥的 `.env` 文件。
+
+### 操作流程
+
+1. 点击左侧“新建对话”，发送消息并等待 AI 回复。
+2. 点击任意消息下方的“复制”，粘贴后可看到该条消息正文。
+3. 点击消息列表顶部的“复制对话”，粘贴后可看到按顺序排列的完整对话。
+4. 观察页面顶部提示，确认复制成功；浏览器禁止剪贴板访问时会显示失败原因。
+
+### 构建检查
 
 ```bash
 npm run build
 ```
 
-## 项目结构
+## 验收清单
 
-```
-my-chat-robot/
-├── src/
-│   ├── api/              # API 调用封装
-│   │   └── chat.ts       # 聊天 API（流式响应处理）
-│   ├── components/       # Vue 组件
-│   │   ├── ConversationList.vue  # 会话列表
-│   │   ├── MessageInput.vue      # 消息输入框（自适应高度）
-│   │   └── MessageList.vue       # 消息列表（含思考模式）
-│   ├── config/           # 配置文件
-│   │   └── ai-config.ts  # 大模型配置（从环境变量读取）
-│   ├── router/           # 路由配置
-│   ├── stores/           # Pinia 状态管理
-│   │   └── chat.ts       # 会话状态管理
-│   ├── views/            # 页面组件
-│   │   └── ChatView.vue  # 对话页面
-│   ├── App.vue           # 根组件
-│   ├── main.ts           # 入口文件
-│   └── style.css         # 全局样式
-├── .env                  # 环境变量配置（包含敏感信息）
-├── .env.example          # 环境变量示例（安全提交）
-├── .gitignore            # Git 忽略配置
-├── package.json          # 项目依赖
-├── tsconfig.json         # TypeScript 配置
-└── vite.config.ts        # Vite 配置
+- [x] 每条消息有复制按钮
+- [x] 点击后可复制单条消息内容
+- [x] 支持复制当前整段对话
+- [x] 复制成功或失败有 Toast 提示
+- [x] 支持不具备 Clipboard API 的浏览器回退方案
+- [x] 适配桌面端、移动端和键盘操作
+
+## 主要文件
+
+```text
+src/
+├── components/
+│   └── MessageList.vue    # 消息按钮、整段复制、Toast 与交互样式
+├── stores/
+│   └── chat.ts            # 会话和消息数据结构
+└── utils/
+    └── clipboard.ts       # 剪贴板写入与兼容回退
+TECH.md                    # 技术路线与核心实现说明
 ```
 
-## 使用说明
+## 分支与提交建议
 
-1. **创建新对话**: 点击左侧"新建对话"按钮
-2. **发送消息**: 在底部输入框输入消息，按 Enter 或点击"发送"按钮
-3. **切换会话**: 点击左侧会话列表中的会话项
-4. **删除会话**: 将鼠标悬停在会话项上，点击出现的删除按钮
-
-## 支持的大模型服务
-
-本项目支持所有兼容 OpenAI API 格式的大模型服务，包括但不限于：
-
-- OpenAI (GPT-3.5, GPT-4)
-- Claude (通过兼容接口)
-- 国产大模型 (通义千问、文心一言等，需使用兼容接口)
-- 本地部署的大模型 (如 Ollama)
-
-只需修改 `ai-config.ts` 中的配置即可切换不同的模型服务。
-
-## 注意事项
-
-- 请妥善保管您的 API Key，不要提交到版本控制系统
-- 流式响应需要服务端支持 SSE (Server-Sent Events)
-- 建议在生产环境中使用环境变量管理敏感配置
+```bash
+git checkout -b feature/group-3-message-copy
+git add README.md TECH.md src/components/MessageList.vue src/views/ChatView.vue src/utils/clipboard.ts
+git commit -m "feat: 实现消息复制与对话分享功能"
+git push origin feature/group-3-message-copy
+```
