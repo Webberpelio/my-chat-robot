@@ -1,158 +1,139 @@
-# AI 对话助手
+# Markdown 渲染增强
 
-一个基于 Vue 3 的 AI 对话应用，支持多会话管理和流式响应。
+## 功能介绍
 
-## 功能特性
+为 AI 对话助手增加 AI 回复消息的 Markdown 渲染能力，使 AI 生成的回答能够以丰富的富文本形式展示，而非纯文本。
 
-- ✅ 大模型对话功能
-- ✅ 创建、切换、删除会话
-- ✅ 流式响应显示
-- ✅ 会话历史记录
-- ✅ 响应式界面设计
-- ✅ 思考模式（可开关）
-- ✅ 停止生成按钮
-- ✅ 输入框自动聚焦
-- ✅ 输入框自适应高度
+### 已支持的功能
 
-## 技术栈
+| 功能 | 说明 |
+|------|------|
+| **代码语法高亮** | 基于 highlight.js，支持 190+ 种编程语言的自动语法高亮，使用 GitHub 风格主题 |
+| **Mermaid 流程图** | 支持在 ````mermaid` 代码块中编写流程图、时序图、甘特图等多种图表 |
+| **KaTeX 数学公式** | 支持 LaTeX 数学公式，`$...$` 行内公式和 `$$...$$` 块级公式 |
+| **GFM (GitHub Flavored Markdown)** | 支持表格、任务列表、删除线、自动链接、引用块等扩展语法 |
+| **XSS 安全防护** | 使用 DOMPurify 对渲染后的 HTML 进行白名单过滤，防止 XSS 攻击 |
 
-- Vue 3 + TypeScript
-- Vue Router
-- Pinia (状态管理)
-- Axios (HTTP 请求)
-- Vite (构建工具)
+### 示例效果
 
-## 快速开始
+**代码高亮**：
+````markdown
+```javascript
+function fibonacci(n) {
+  if (n <= 1) return n
+  return fibonacci(n - 1) + fibonacci(n - 2)
+}
+```
+````
 
-### 1. 安装依赖
+**Mermaid 流程图**：
+````markdown
+```mermaid
+graph TD
+  A[开始] --> B{判断条件}
+  B -->|是| C[执行操作]
+  B -->|否| D[结束]
+```
+````
 
-```bash
-npm install
+**数学公式**：
+```markdown
+行内公式：$E = mc^2$
+块级公式：$$\sum_{i=1}^{n} x_i = \frac{n(n+1)}{2}$$
 ```
 
-### 2. 配置大模型 API
-
-项目使用环境变量管理大模型配置，确保敏感信息安全。
-
-**步骤 1**: 复制环境变量示例文件作为模板
-
-```bash
-# Linux / macOS
-cp .env.example .env
-
-# Windows (PowerShell)
-Copy-Item .env.example .env
-
-# Windows (CMD)
-copy .env.example .env
+**GFM 表格**：
+```markdown
+| 功能 | 状态 | 说明 |
+|------|------|------|
+| 代码高亮 | ✅ | highlight.js |
+| 流程图 | ✅ | Mermaid |
+| 公式 | ✅ | KaTeX |
 ```
 
-**步骤 2**: 编辑 `.env` 文件，填入您的实际配置
+## 实现思路
 
-```bash
-# API 基础地址（根据您使用的大模型服务修改）
-VITE_API_BASE_URL=https://api.openai.com/v1
+### 整体架构
 
-# API 密钥（替换为您自己的密钥）
-VITE_API_KEY=sk-your-api-key-here
-
-# 模型名称
-VITE_API_MODEL=gpt-3.5-turbo
-
-# 最大 Token 数（控制响应长度）
-VITE_API_MAX_TOKENS=2000
-
-# 温度参数 (0-2，越高越随机)
-VITE_API_TEMPERATURE=0.7
-
-# 系统提示词（定义 AI 的角色和行为）
-VITE_API_SYSTEM_PROMPT=你是一个有帮助的AI助手。
+```
+AI 响应内容（纯文本 Markdown）
+    │
+    ▼
+MarkdownRenderer.vue（Vue 组件）
+    │
+    ▼
+renderMarkdown()（src/utils/markdown.ts）
+    │
+    ├── 1. 提取数学公式（保护 $...$ 和 $$...$$ 不被 marked 破坏）
+    ├── 2. marked.parse() 解析 Markdown → HTML
+    ├── 3. DOMPurify.sanitize() XSS 清理
+    ├── 4. KaTeX 渲染公式占位符
+    └── 5. 处理 GFM 任务列表
+    │
+    ▼
+v-html 输出 HTML
+    │
+    ▼
+renderMermaidBlocks()（DOM 挂载后渲染 Mermaid → SVG）
 ```
 
-**支持的配置项**:
+### 核心设计决策
 
-| 变量名 | 说明 | 示例值 |
-|--------|------|--------|
-| `VITE_API_BASE_URL` | API 基础地址 | https://api.openai.com/v1 |
-| `VITE_API_KEY` | API 密钥 | sk-xxx |
-| `VITE_API_MODEL` | 模型名称 | gpt-3.5-turbo |
-| `VITE_API_MAX_TOKENS` | 最大生成令牌数 | 2000 |
-| `VITE_API_TEMPERATURE` | 温度参数 (0-2) | 0.7 |
-| `VITE_API_SYSTEM_PROMPT` | 系统提示词 | 你是一个有帮助的AI助手 |
+1. **异步分离**：marked 同步解析在渲染函数中完成，Mermaid 异步渲染在 `nextTick` 后执行。因为 Mermaid 需要操作真实 DOM 节点，无法通过 `v-html` 一步完成。
 
-**配置模板说明**:
+2. **公式保护策略**：先用正则提取 `$...$` 和 `$$...$$` 替换为唯一占位符 → marked 解析不会破坏公式 → 最后用 KaTeX 替换回占位符。这避免了 marked 误解析公式中的特殊字符。
 
-- `.env.example` 是配置模板文件，包含所有必需的配置项和注释说明
-- 该文件会被提交到 GitHub，供其他使用者参考
-- `.env` 是实际配置文件，包含敏感信息，**不会**被提交到版本控制
-- 每次新增配置项时，需要同步更新 `.env.example` 文件
+3. **安全优先**：DOMPurify 采用白名单策略，只允许安全的 HTML 标签和属性通过，阻止 `<script>`、`onerror` 等危险内容。
 
-**安全提示**:
-- `.env` 文件已添加到 `.gitignore`，确保敏感信息不会泄露
-- 请勿将 API 密钥硬编码到代码中
-- 定期轮换您的 API 密钥
+4. **渐进增强**：用户消息保持纯文本渲染（`{{ }}`），只有 AI 消息使用 Markdown 渲染，带 `markdown-body` 类名以应用 GFM 样式。
 
-### 3. 启动开发服务器
+## 使用说明
+
+### 环境要求
+
+- Node.js 16+
+- 项目已安装依赖：`npm install`
+
+### 启动项目
 
 ```bash
 npm run dev
 ```
 
-### 4. 构建生产版本
+### 验证 Markdown 渲染
 
-```bash
-npm run build
+向 AI 发送以下测试消息来验证各项功能：
+
+**测试代码高亮**：
+```
+请用 JavaScript 写一个快速排序算法
 ```
 
-## 项目结构
-
+**测试 Mermaid 流程图**：
 ```
-my-chat-robot/
-├── src/
-│   ├── api/              # API 调用封装
-│   │   └── chat.ts       # 聊天 API（流式响应处理）
-│   ├── components/       # Vue 组件
-│   │   ├── ConversationList.vue  # 会话列表
-│   │   ├── MessageInput.vue      # 消息输入框（自适应高度）
-│   │   └── MessageList.vue       # 消息列表（含思考模式）
-│   ├── config/           # 配置文件
-│   │   └── ai-config.ts  # 大模型配置（从环境变量读取）
-│   ├── router/           # 路由配置
-│   ├── stores/           # Pinia 状态管理
-│   │   └── chat.ts       # 会话状态管理
-│   ├── views/            # 页面组件
-│   │   └── ChatView.vue  # 对话页面
-│   ├── App.vue           # 根组件
-│   ├── main.ts           # 入口文件
-│   └── style.css         # 全局样式
-├── .env                  # 环境变量配置（包含敏感信息）
-├── .env.example          # 环境变量示例（安全提交）
-├── .gitignore            # Git 忽略配置
-├── package.json          # 项目依赖
-├── tsconfig.json         # TypeScript 配置
-└── vite.config.ts        # Vite 配置
+请用 mermaid 画一个用户登录流程图
 ```
 
-## 使用说明
+**测试数学公式**：
+```
+请解释质能方程 E=mc^2 的含义
+```
 
-1. **创建新对话**: 点击左侧"新建对话"按钮
-2. **发送消息**: 在底部输入框输入消息，按 Enter 或点击"发送"按钮
-3. **切换会话**: 点击左侧会话列表中的会话项
-4. **删除会话**: 将鼠标悬停在会话项上，点击出现的删除按钮
+**测试 GFM 表格**：
+```
+请用表格对比 Vue 3 和 React 18 的主要区别
+```
 
-## 支持的大模型服务
+### 文件结构
 
-本项目支持所有兼容 OpenAI API 格式的大模型服务，包括但不限于：
-
-- OpenAI (GPT-3.5, GPT-4)
-- Claude (通过兼容接口)
-- 国产大模型 (通义千问、文心一言等，需使用兼容接口)
-- 本地部署的大模型 (如 Ollama)
-
-只需修改 `ai-config.ts` 中的配置即可切换不同的模型服务。
-
-## 注意事项
-
-- 请妥善保管您的 API Key，不要提交到版本控制系统
-- 流式响应需要服务端支持 SSE (Server-Sent Events)
-- 建议在生产环境中使用环境变量管理敏感配置
+```
+src/
+├── utils/
+│   └── markdown.ts              # Markdown 渲染核心工具
+├── components/
+│   ├── MarkdownRenderer.vue     # Markdown 渲染组件
+│   └── MessageList.vue          # 消息列表（已集成 MarkdownRenderer）
+├── styles/
+│   └── markdown.css             # Markdown/GFM 样式
+└── main.ts                      # 入口（引入 highlight.js + KaTeX 主题）
+```
